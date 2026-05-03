@@ -1,0 +1,539 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Beacon — UAHP-Beacon liveness tracking for AI agents
+servers:
+  - url: /v1
+    description: Beacon API
+tags:
+  - name: agents
+    description: Agent registration and heartbeats
+  - name: certificates
+    description: Death certificates
+  - name: server
+    description: Server info
+  - name: events
+    description: Recent activity feed
+paths:
+  /agents/register:
+    post:
+      operationId: registerAgent
+      tags: [agents]
+      summary: Register a new agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterAgentBody"
+      responses:
+        "200":
+          description: Agent registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterAgentResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /agents/{agentId}/heartbeat:
+    post:
+      operationId: sendHeartbeat
+      tags: [agents]
+      summary: Send a heartbeat for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeartbeatBody"
+      responses:
+        "200":
+          description: Heartbeat received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeartbeatResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /agents/{agentId}/status:
+    get:
+      operationId: getAgentStatus
+      tags: [agents]
+      summary: Get agent status
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List all agents
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of agents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentListResponse"
+
+  /agents/{agentId}:
+    patch:
+      operationId: patchAgent
+      tags: [agents]
+      summary: Update agent settings (e.g. change or remove webhook_url)
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchAgentBody"
+      responses:
+        "200":
+          description: Updated agent status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStatus"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /agents/{agentId}/heartbeats:
+    get:
+      operationId: getAgentHeartbeats
+      tags: [agents]
+      summary: Get heartbeat history for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        "200":
+          description: Heartbeat history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeartbeatHistoryResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /certificates/{certId}:
+    get:
+      operationId: getCertificate
+      tags: [certificates]
+      summary: Get a death certificate
+      parameters:
+        - name: certId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Death certificate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeathCertificate"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /certificates/{certId}/verify:
+    post:
+      operationId: verifyCertificate
+      tags: [certificates]
+      summary: Verify a death certificate signature
+      parameters:
+        - name: certId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /server/public-key:
+    get:
+      operationId: getServerPublicKey
+      tags: [server]
+      summary: Get the server's Ed25519 public key
+      responses:
+        "200":
+          description: Public key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicKeyResponse"
+
+  /health:
+    get:
+      operationId: getBeaconHealth
+      tags: [server]
+      summary: Beacon health and stats
+      responses:
+        "200":
+          description: Health status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeaconHealth"
+
+  /events/recent:
+    get:
+      operationId: getRecentEvents
+      tags: [events]
+      summary: Recent activity feed
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentEventsResponse"
+
+components:
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error, message]
+
+    PatchAgentBody:
+      type: object
+      properties:
+        webhook_url:
+          type: string
+          nullable: true
+          description: >
+            Set a new webhook URL, or pass null / empty string to remove it.
+
+    RegisterAgentBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        heartbeat_interval_seconds:
+          type: integer
+          default: 30
+        grace_period_seconds:
+          type: integer
+          default: 15
+        metadata:
+          type: object
+          additionalProperties: true
+        webhook_url:
+          type: string
+          nullable: true
+          description: >
+            Optional HTTPS URL. Beacon will POST the death certificate here
+            (with X-Beacon-Signature header) when this agent is declared dead.
+      required: [name]
+
+    RegisterAgentResponse:
+      type: object
+      properties:
+        agent_id:
+          type: string
+        api_key:
+          type: string
+        registered_at:
+          type: string
+        status:
+          type: string
+      required: [agent_id, api_key, registered_at, status]
+
+    HeartbeatBody:
+      type: object
+      properties:
+        status_note:
+          type: string
+        metrics:
+          type: object
+          additionalProperties: true
+
+    HeartbeatResponse:
+      type: object
+      properties:
+        received_at:
+          type: string
+        next_expected_by:
+          type: string
+      required: [received_at, next_expected_by]
+
+    AgentStatus:
+      type: object
+      properties:
+        agent_id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [alive, degraded, dead]
+        last_heartbeat:
+          type: string
+          nullable: true
+        seconds_since_last:
+          type: number
+        heartbeat_interval_seconds:
+          type: integer
+        grace_period_seconds:
+          type: integer
+        registered_at:
+          type: string
+        total_heartbeats:
+          type: integer
+        death_certificate_url:
+          type: string
+          nullable: true
+        webhook_url:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+      required: [agent_id, name, status, seconds_since_last, heartbeat_interval_seconds, grace_period_seconds, registered_at, total_heartbeats]
+
+    AgentListResponse:
+      type: object
+      properties:
+        agents:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentStatus"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required: [agents, total, limit, offset]
+
+    HeartbeatRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        agent_id:
+          type: string
+        received_at:
+          type: string
+        status_note:
+          type: string
+          nullable: true
+        metrics:
+          type: object
+          additionalProperties: true
+          nullable: true
+      required: [id, agent_id, received_at]
+
+    HeartbeatHistoryResponse:
+      type: object
+      properties:
+        heartbeats:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeartbeatRecord"
+        total:
+          type: integer
+      required: [heartbeats, total]
+
+    DeathCertificate:
+      type: object
+      properties:
+        certificate_id:
+          type: string
+        agent_id:
+          type: string
+        agent_name:
+          type: string
+        time_of_registration:
+          type: string
+        time_of_death:
+          type: string
+        lifetime_seconds:
+          type: integer
+        total_heartbeats:
+          type: integer
+        last_heartbeat:
+          type: string
+          nullable: true
+        issuer:
+          type: string
+        issuer_public_key:
+          type: string
+        signature:
+          type: string
+        spec_version:
+          type: string
+      required: [certificate_id, agent_id, agent_name, time_of_registration, time_of_death, lifetime_seconds, total_heartbeats, issuer, issuer_public_key, signature, spec_version]
+
+    VerifyResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        reason:
+          type: string
+      required: [valid, reason]
+
+    PublicKeyResponse:
+      type: object
+      properties:
+        public_key:
+          type: string
+      required: [public_key]
+
+    BeaconHealth:
+      type: object
+      properties:
+        status:
+          type: string
+        uptime_seconds:
+          type: integer
+        agents_total:
+          type: integer
+        alive_count:
+          type: integer
+        degraded_count:
+          type: integer
+        dead_count:
+          type: integer
+        certificates_issued:
+          type: integer
+        timestamp:
+          type: string
+      required: [status, uptime_seconds, agents_total, alive_count, dead_count, certificates_issued, timestamp]
+
+    RecentEvent:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [heartbeat, registered, death]
+        agent_id:
+          type: string
+        agent_name:
+          type: string
+        timestamp:
+          type: string
+        certificate_id:
+          type: string
+          nullable: true
+      required: [type, agent_id, agent_name, timestamp]
+
+    RecentEventsResponse:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentEvent"
+      required: [events]
